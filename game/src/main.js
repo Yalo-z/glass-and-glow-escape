@@ -20,8 +20,8 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 
 // Saturated night palette: indigo brick, four neon colours, warm wood.
 const C = {
-  ink: "#0b0f2a", wall: "#18204a", wallDk: "#11173a", brick: "#232c63",
-  floor: "#5a3421", floorDk: "#3d2113", wood: "#8a5a33", woodDk: "#5f3a1e",
+  ink: "#0b0f2a", wall: "#232c63", wallDk: "#161e4a", brick: "#2c3878",
+  floor: "#7a4a2a", floorDk: "#4d2c16", wood: "#a06a3a", woodDk: "#6e4525",
   cream: "#fff6e0", paper: "#f3e5c3", brass: "#e8b64c", brassDk: "#9a741f",
   cyan: "#29f4ff", gold: "#ffc93c", magenta: "#ff3ea5", green: "#39ff88",
   coral: "#ff6a3c", violet: "#9d6bff", steel: "#7d8fb3", steelDk: "#46587e",
@@ -135,10 +135,10 @@ function text(str, x, y, size, col, align, bold, alpha) {
 function neonText(str, x, y, size, col, align, strength) {
   const k = strength === undefined ? 1 : strength;
   if (k <= 0.03) { text(str, x, y, size, "#3a4470", align, true); return; }
-  for (const [a, s] of [[0.10, 1.06], [0.16, 1.03], [0.30, 1.01]])
+  for (const [a, s] of [[0.14, 1.10], [0.20, 1.05], [0.34, 1.02]])
     text(str, x, y, size * s, col, align, true, a * k);
   text(str, x, y, size, col, align, true, Math.min(1, k));
-  text(str, x, y, size, "#ffffff", align, true, 0.55 * k);
+  text(str, x, y, size, "#ffffff", align, true, 0.72 * k);
 }
 function arrow(x, y, dir, len, col, lw, alpha) {
   const d = [[0, -1], [1, 0], [0, 1], [-1, 0]][dir];
@@ -185,13 +185,33 @@ function drawWall() {
     if (S.lights) circ(lx, 132, 22, "#ffe9a8", 0.25);
   }
 }
+function ellipse(x, y, rx, ry, col, alpha) {
+  ctx.globalAlpha = alpha; ctx.fillStyle = col; ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
+}
 function drawFloor() {
-  rect(0, 560, W, 88, S.lights ? C.floor : "#2a170c");
+  rect(0, 560, W, 88, S.lights ? C.floor : "#3a2010");
   for (let i = 0; i < 9; i++) line(0, 570 + i * 10, W, 570 + i * 10, C.floorDk, 2, 0.7);
   for (let x = 30; x < W; x += 150) line(x, 560, x - 26, 648, C.floorDk, 2, 0.5);
+  // neon light pools spilled on the polished floor under each sign
+  const pools = [[398, C.cyan], [670, C.gold], [923, C.magenta]];
+  if (S.signFixed) pools.push([367, C.green]);
+  for (const [px, col] of pools)
+    for (const [rx, ry, a] of [[170, 30, 0.08], [118, 21, 0.12], [64, 12, 0.17]])
+      ellipse(px, 602, rx, ry, col, a * (S.lights ? 0.8 : 1.35));
+  ellipse(150, 596, 150, 26, "#ffb347", S.lights ? 0.13 : 0.05);
+  if (S.door > 0.3) { // cold street light slanting in through the open shutter
+    ctx.fillStyle = C.cyan;
+    for (const a of [0.10, 0.15]) {
+      ctx.globalAlpha = a; ctx.beginPath();
+      ctx.moveTo(1040, 560); ctx.lineTo(1240, 560);
+      ctx.lineTo(1280, 648); ctx.lineTo(880, 648); ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   rect(0, 556, W, 6, "#0a0e28");
   // rug with a woven border
-  rr(400, 592, 470, 48, 8, S.lights ? "#7a2048" : "#45122c");
+  rr(440, 606, 390, 36, 8, S.lights ? "#7a2048" : "#45122c", 0.92);
   strokeRR(412, 600, 446, 32, 6, C.gold, 2, 0.55);
   for (let x = 440; x < 850; x += 46) {
     ctx.fillStyle = C.cyan; ctx.globalAlpha = 0.5;
@@ -222,14 +242,20 @@ function drawCables() {
   text("CABLE ORDER", 46, 105, 12, "#8fa3d9", "left", true, 0.9);
 }
 function neonSign(x, y, w, h, label, col, dir, lit, sub) {
-  rr(x, y, w, h, 14, "#0c1130", 0.92);
-  const k = lit ? (S.lights ? 0.92 : 1) : 0;
-  if (lit) { strokeRR(x - 9, y - 9, w + 18, h + 18, 20, col, 9, 0.10 * k); strokeRR(x - 4, y - 4, w + 8, h + 8, 16, col, 5, 0.20 * k); }
-  strokeRR(x, y, w, h, 14, lit ? col : "#39406e", 3, lit ? 0.95 : 0.8);
-  neonText(label, x + w / 2 - (dir === null ? 0 : 26), y + h / 2 - (sub ? 10 : 0),
-    label.length > 6 ? 36 : 46, col, "center", k);
-  if (dir !== null) arrow(x + w - 42, y + h / 2 - (sub ? 10 : 0), dir, 20,
-    lit ? col : "#39406e", 6, lit ? 0.95 : 0.8);
+  // dark acrylic backplate on chains, so the tube glow does the talking
+  line(x + 26, y, x + 26, y - 18, "#333d59", 3); line(x + w - 26, y, x + w - 26, y - 18, "#333d59", 3);
+  const k = lit ? (S.lights ? 0.95 : 1) : 0;
+  if (lit) for (const [pad, lw, a] of [[16, 16, 0.07], [9, 10, 0.13], [4, 6, 0.22]])
+    strokeRR(x - pad, y - pad, w + pad * 2, h + pad * 2, 20, col, lw, a * k);
+  rr(x, y, w, h, 10, "#090c14", 0.96);
+  strokeRR(x, y, w, h, 10, lit ? col : "#39406e", 2, lit ? 0.55 : 0.8);
+  neonText(label, x + w / 2 - (dir === null ? 0 : 28), y + h / 2 - (sub ? 10 : 0),
+    label.length > 6 ? 38 : 50, col, "center", k);
+  if (dir !== null) {
+    const ax = x + w - 44, ay = y + h / 2 - (sub ? 10 : 0);
+    if (lit) { arrow(ax, ay, dir, 23, col, 13, 0.30); arrow(ax, ay, dir, 23, col, 8, 0.95); }
+    arrow(ax, ay, dir, 23, lit ? "#ffffff" : "#39406e", lit ? 3 : 6, lit ? 0.9 : 0.8);
+  }
   if (sub) text(sub, x + w / 2, y + h - 18, 13, lit ? col : "#5a6699", "center", true, 0.9);
   // mounting screws
   for (const [sx, sy] of [[x + 12, y + 12], [x + w - 12, y + 12], [x + 12, y + h - 12], [x + w - 12, y + h - 12]])
@@ -309,6 +335,22 @@ function drawShelfAndBench() {
   line(356, 476, 384, 464, C.magenta, 2);
   text("WIRING", 340, 482, 10, C.steelDk, "center", true);
   rr(404, 462, 24, 24, 4, C.red); line(428, 468, 438, 474, C.red, 4);
+  // goose-neck bench lamp at the bench end: warm pool against cold neon
+  line(430, 486, 430, 448, "#2c3a75", 6); line(430, 448, 468, 428, "#2c3a75", 6);
+  ctx.fillStyle = "#c95b2b"; ctx.beginPath();
+  ctx.moveTo(446, 444); ctx.lineTo(492, 444); ctx.lineTo(478, 416); ctx.lineTo(460, 416);
+  ctx.closePath(); ctx.fill();
+  circ(469, 446, 7, S.lights ? "#ffe9a8" : "#8a6a3a");
+  if (S.lights) {
+    ctx.fillStyle = "#ffb347";
+    for (const [spread, a] of [[92, 0.07], [62, 0.11], [34, 0.15]]) {
+      ctx.globalAlpha = a; ctx.beginPath();
+      ctx.moveTo(456, 448); ctx.lineTo(482, 448);
+      ctx.lineTo(469 + spread, 548); ctx.lineTo(469 - spread, 548);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
   // stool + crates + plant
   circ(486, 540, 30, "#7a2048"); rect(478, 544, 16, 34, C.woodDk);
   line(462, 578, 510, 578, C.woodDk, 6);
@@ -423,19 +465,36 @@ function drawDoor() {
       line(rx, ry, rx - 4, ry + 13, "#bfe9ff", 1.6, 0.55);
     }
   }
-  // shutter slats, rolled up by S.door
+  // shutter slats, rolled up by S.door; three-tone corrugation + sheen
   const openH = S.door * (h - 46);
   for (let sy = y + openH; sy < y + h - 8; sy += 22) {
-    rect(x + 4, sy, w - 8, 22, "#54679c");
-    rect(x + 4, sy, w - 8, 5, "#8498c4");
-    rect(x + 4, sy + 18, w - 8, 4, "#33436e");
+    rect(x + 4, sy, w - 8, 22, "#5d72ab");
+    rect(x + 4, sy, w - 8, 5, "#9db1d9");
+    rect(x + 4, sy + 17, w - 8, 5, "#2c3a63");
+  }
+  if (S.door < 0.9) { // diagonal sheen across the closed shutter
+    ctx.fillStyle = "#ffffff";
+    for (const [ox, a] of [[30, 0.07], [96, 0.05]]) {
+      ctx.globalAlpha = a; ctx.beginPath();
+      ctx.moveTo(x + ox, y + h); ctx.lineTo(x + ox + 44, y + h);
+      ctx.lineTo(x + ox + 120, y + openH); ctx.lineTo(x + ox + 76, y + openH);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    rr(x + w / 2 - 36, y + h - 30, 72, 12, 6, "#8fa3d9"); // pull handle
   }
   if (S.door < 0.95) {
-    rr(x + 22, y + h - 74, w - 44, 40, 6, "#0c1130", 0.9);
-    neonText("EXIT", x + w / 2, y + h - 54, 30, C.green, "center", 0.95);
+    rr(x + 22, y + h - 84, w - 44, 40, 6, "#0c1130", 0.9);
+    neonText("EXIT", x + w / 2, y + h - 64, 30, C.green, "center", 0.95);
   }
   strokeRR(x, y, w, h, 8, C.steelDk, 6);
-  text("SHUTTER DOOR", x + w / 2, y - 16, 13, "#8fa3d9", "center", true);
+  // roller drum housing above the shutter + status lamp
+  rr(x - 8, y - 34, w + 16, 32, 10, "#343e5c");
+  rect(x - 8, y - 30, w + 16, 7, "#56668f"); rect(x - 8, y - 10, w + 16, 7, "#181e2e");
+  const lampCol = S.escaped ? C.green : C.red;
+  circ(x + 26, y - 18, 8, lampCol); circ(x + 26, y - 18, 17, lampCol, 0.30);
+  text(S.escaped ? "OPEN" : "LOCKED", x + 44, y - 18, 15, lampCol, "left", true);
+  text("EXIT DOOR", x + w - 8, y - 18, 13, "#b9c6ee", "right", true);
   // wall keypad beside the door
   const kx = 948, ky = 330;
   rr(kx, ky, 66, 104, 8, "#1a2250"); strokeRR(kx, ky, 66, 104, 8, C.steel, 3);
@@ -594,19 +653,18 @@ function drawTitle() {
   text("Mouse + keyboard - H for a hint if you stall", 640, 520, 15, "#8fa3d9", "center", true);
 }
 function drawWin() {
-  rr(300, 196, 680, 300, 24, "#0c1130", 0.93);
-  strokeRR(300, 196, 680, 300, 24, C.green, 3);
-  neonText("YOU ESCAPED", 640, 262, 58, C.green, "center", 1);
-  text("The shutter rattles up. Rain, cafe light, wet pavement -", 640, 322, 19, C.cream, "center", true);
-  text("and behind you every sign in the shop glows at once.", 640, 350, 19, C.cream, "center", true);
-  text("Time " + fmtTime(S.elapsed) + "   -   Clicks " + S.clicks + "   -   Hints " + S.hints,
-    640, 398, 21, C.gold, "center", true);
-  rr(510, 428, 260, 50, 14, "#1a2250"); strokeRR(510, 428, 260, 50, 14, C.cyan, 3);
-  text("PLAY AGAIN (R)", 640, 454, 20, C.cyan, "center", true);
-  // stamp
-  ctx.save(); ctx.translate(872, 452); ctx.rotate(-0.22);
-  strokeRR(-92, -30, 184, 60, 10, C.coral, 5, 0.9);
-  text("OPEN LATE", 0, 2, 28, C.coral, "center", true, 0.9);
+  // slim floor banner only: signs, open shutter and rainy street stay in frame
+  rr(190, 552, 780, 88, 18, "#0a0e1c", 0.93);
+  strokeRR(190, 552, 780, 88, 18, C.green, 3);
+  strokeRR(184, 546, 792, 100, 20, C.green, 8, 0.16);
+  neonText("YOU ESCAPED", 420, 588, 44, C.green, "center", 1);
+  text("Time " + fmtTime(S.elapsed) + "  -  Clicks " + S.clicks + "  -  Hints " + S.hints,
+    420, 622, 18, C.gold, "center", true);
+  rr(700, 570, 230, 52, 14, "#1a2250"); strokeRR(700, 570, 230, 52, 14, C.cyan, 3);
+  text("PLAY AGAIN (R)", 815, 597, 20, C.cyan, "center", true);
+  ctx.save(); ctx.translate(1138, 596); ctx.rotate(-0.18);
+  strokeRR(-92, -28, 184, 56, 10, C.coral, 5, 0.9);
+  text("OPEN LATE", 0, 2, 27, C.coral, "center", true, 0.9);
   ctx.restore();
 }
 
@@ -801,13 +859,14 @@ function draw() {
 function setupShot(name) {
   S.mode = "play"; S.t = 3.2; S.elapsed = 96; S.clicks = 14;
   if (name === "title") { S.mode = "title"; S.elapsed = 0; }
-  if (name === "play") {
-    // cover: neon-only room, every sign lit, cabinet open, code half-entered
-    S.lights = false;
+  if (name === "play" || name === "neon") {
+    // cover: warm workshop, every sign lit; neon: same room, lights killed
+    S.lights = name === "play";
     S.fuseOpen = true; S.dials = [1, 2, 0]; S.hasKey = true; S.keyUsed = true;
     S.cabinetOpen = true; S.tubeUsed = true; S.signFixed = true;
     S.selected = "note"; S.code = "37";
-    say("All four signs humming. Match the cable numbers to the neon digits.");
+    say(S.lights ? "All four signs humming. Match the cable numbers to the neon digits."
+      : "Neon only. Watch the numbered cables pulse - that order matters.");
   }
   if (name === "dial") {
     S.dials = [1, 0, 2]; S.panel = "fuse"; S.elapsed = 38; S.clicks = 5;
