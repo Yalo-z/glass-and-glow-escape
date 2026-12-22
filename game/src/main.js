@@ -164,6 +164,12 @@ function drawWall() {
       line(x, y, x, y + 30, C.wallDk, 2, S.lights ? 0.55 : 0.35);
   }
   // warm wash from the hanging lamps, or neon spill in the dark
+  // neon spill pools behind every sign, lights on or off
+  circ(395, 160, 260, C.cyan, S.lights ? 0.07 : 0.10);
+  circ(670, 160, 260, C.gold, S.lights ? 0.07 : 0.10);
+  circ(925, 160, 240, C.magenta, S.lights ? 0.07 : 0.10);
+  circ(367, 272, 210, C.green, S.lights ? 0.06 : 0.11);
+  circ(140, 330, 190, "#ffb347", S.lights ? 0.08 : 0.05);
   if (S.lights) {
     for (const lx of [330, 700]) {
       for (let i = 5; i >= 1; i--) circ(lx, 150, i * 62, "#ffd98a", 0.028);
@@ -200,6 +206,9 @@ function drawFloor() {
     for (const [rx, ry, a] of [[170, 30, 0.08], [118, 21, 0.12], [64, 12, 0.17]])
       ellipse(px, 602, rx, ry, col, a * (S.lights ? 0.8 : 1.35));
   ellipse(150, 596, 150, 26, "#ffb347", S.lights ? 0.13 : 0.05);
+  for (const [px, col] of pools)
+    for (let i = 0; i < 5; i++)
+      line(px - 70 + i * 34, 578 + i * 13, px + 26 + i * 34, 578 + i * 13, col, 3.4, 0.20);
   if (S.door > 0.3) { // cold street light slanting in through the open shutter
     ctx.fillStyle = C.cyan;
     for (const a of [0.10, 0.15]) {
@@ -494,7 +503,7 @@ function drawDoor() {
   const lampCol = S.escaped ? C.green : C.red;
   circ(x + 26, y - 18, 8, lampCol); circ(x + 26, y - 18, 17, lampCol, 0.30);
   text(S.escaped ? "OPEN" : "LOCKED", x + 44, y - 18, 15, lampCol, "left", true);
-  text("EXIT DOOR", x + w - 8, y - 18, 13, "#b9c6ee", "right", true);
+  text("EXIT", x + w - 10, y - 18, 14, "#b9c6ee", "right", true);
   // wall keypad beside the door
   const kx = 948, ky = 330;
   rr(kx, ky, 66, 104, 8, "#1a2250"); strokeRR(kx, ky, 66, 104, 8, C.steel, 3);
@@ -531,8 +540,8 @@ function burst(x, y, col, n) {
 function drawHUD() {
   rect(0, 0, W, 54, "#0a0e28");
   line(0, 54, W, 54, C.magenta, 2, 0.7);
-  neonText("GLASS & GLOW", 24, 28, 25, C.cyan, "left", 0.95);
-  text(objective(), 640, 28, 17, C.cream, "center", true);
+  neonText("GLASS & GLOW", 22, 28, 20, C.cyan, "left", 0.95);
+  text(objective(), 668, 28, 16, C.cream, "center", true);
   // three lock pips
   for (let i = 0; i < 3; i++) {
     const x = 1024 + i * 34;
