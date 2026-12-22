@@ -31,7 +31,7 @@ Hovering names every hotspot, the inventory bar shows what you carry
 and what is selected, and the objective line always says which lock
 you are on. Synthesized WebAudio clicks and chords, a screen-reader
 status line, zero assets, zero network: open `game/index.html` in a
-desktop browser and escape. `?shot=play|dial|keypad|win` shows
+desktop browser and escape. `?shot=play|neon|keypad|win` shows
 deterministic showcase states of the real game.
 
 ## Design notes
